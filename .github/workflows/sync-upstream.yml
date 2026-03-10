@@ -1,0 +1,44 @@
+name: Sync with interviewstreet dataengineeringqa branch
+
+on:
+  schedule:
+    # Run daily at midnight UTC
+    - cron: '0 0 * * *'
+  workflow_dispatch:
+    inputs:
+      force_sync:
+        description: 'Force sync even if there are local changes'
+        required: false
+        default: 'false'
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v3
+        with:
+          fetch-depth: 0
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Configure git
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+
+      - name: Add interviewstreet upstream remote
+        run: |
+          git remote add interviewstreet https://github.com/interviewstreet/code.git || \
+          git remote set-url interviewstreet https://github.com/interviewstreet/code.git
+
+      - name: Fetch interviewstreet dataengineeringqa branch
+        run: |
+          git fetch interviewstreet dataengineeringqa
+
+      - name: Create or update local dataengineeringqa branch
+        run: |
+          git checkout -B dataengineeringqa interviewstreet/dataengineeringqa
+
+      - name: Push dataengineeringqa branch to origin
+        run: |
+          git push origin dataengineeringqa --force-with-lease
